@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✨ Dynamic Star Jar Challenge</title>
+    <style>
+        /* --- Color Variables and Global Styles --- */
+        :root {
+            --color-dark-blue: #1c1430; 
+            --color-purple: #4a2c6d;    
+            --color-gold: #FFD700;      
+            --color-light-glow: #ffeb3b;
+            --color-text-white: #e0e0e0;
+            --color-button: #5e35b1;    
+            --color-button-hover: #7e57c2;
+            --color-quicklook: #00bcd4; 
+            --color-quicklook-hover: #4dd0e1;
+            --color-save: #4CAF50; 
+            --color-save-hover: #66BB6A;
+            --color-save-shadow: #388E3C;
+            --color-deduct: #e53935;
+            --color-deduct-shadow: #b71c1c;
+            --jar-purple-bg: rgba(94, 53, 177, 0.2);
+            --jar-purple-border: #673ab7;
+            --jar-blue-bg: rgba(30, 136, 229, 0.2);
+            --jar-blue-border: #2196f3;
+            --star-goal: 100;
+        }
+
+        body {
+            font-family: 'Inter', Arial, sans-serif;
+            margin: 0;
+            padding: 20px 10px;
+            background: linear-gradient(135deg, var(--color-dark-blue) 0%, var(--color-purple) 100%);
+            color: var(--color-text-white);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h1 {
+            font-size: clamp(1.8rem, 5vw, 3rem);
+            color: var(--color-gold);
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            margin: 0 0 20px 0;
+            text-align: center;
+        }
+
+        /* --- Global Input/Button Styles --- */
+        input[type="number"], input[type="text"] {
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            background-color: rgba(255, 255, 255, 0.9);
+            color: var(--color-dark-blue);
+            font-size: 1rem;
+        }
+        
+        .main-button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            font-size: 1.1rem;
+            color: var(--color-text-white);
+            background-color: var(--color-button);
+            box-shadow: 0 4px 0 #311b92; 
+        }
+
+        .main-button:hover {
+            background-color: var(--color-button-hover);
+        }
+        
+        .main-button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #311b92;
+        }
+
+        /* --- 1. Configuration Phase Styles --- */
+        #config-container {
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 600px;
+            width: 90%;
+            /* 將 text-align 設為 left，以更好地排版語言選單 */
+            text-align: left; 
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+        }
+        #config-container h1, #config-container button {
+            text-align: center;
+        }
+
+        #num-jars-section, #name-input-section {
+            margin-bottom: 25px;
+        }
+        
+        #num-jars-input {
+            width: 80px;
+            text-align: center;
+            margin: 0 10px;
+        }
+
+        #name-input-grid {
+            display: grid;
+            gap: 10px;
+            margin-top: 15px;
+            max-height: 300px; 
+            overflow-y: auto; 
+            padding-right: 10px;
+        }
+        
+        .name-input-item {
+            display: grid;
+            grid-template-columns: 50px 1fr;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .name-input-item label {
+            text-align: right;
+            font-weight: bold;
+            color: var(--color-gold);
+        }
+        
+        @media (min-width: 500px) {
+            #name-input-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .name-input-item {
+                 grid-template-columns: 50px 1fr;
+            }
+        }
+        
+
+        /* --- 2. Game Phase Styles --- */
+        #game-container {
+            display: none; 
+            width: 100%;
+            align-items: center;
+            flex-direction: column;
+        }
+        
+        #jars-container {
+            display: grid;
+            gap: 20px;
+            width: 95%;
+            max-width: 1200px; 
+            padding: 10px;
+            /* 預設: 響應式佈局，讓它盡可能多排，最小 150px */
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            justify-content: center; /* 置中 Grid 內容 */
+        }
+        
+        /* 響應式佈局: 確保一排最多排 8 個 */
+        @media (min-width: 1200px) {
+            #jars-container {
+                grid-template-columns: repeat(8, 1fr);
+                max-width: 1400px; 
+            }
+        }
+        
+        /* ---------------------------------------------------- */
+        /* JS 動態佈局和置中 (用於 1 到 6 個罐子) */
+        /* ---------------------------------------------------- */
+        
+        #jars-container[data-layout="custom"] {
+            /* 使用 JS 設置的變數 */
+            grid-template-columns: repeat(var(--dynamic-columns), 1fr);
+            max-width: var(--dynamic-max-width); 
+            width: fit-content; /* 確保 Grid 容器置中 */
+            margin: 0 auto; /* 確保 Grid 容器置中 */
+        }
+        
+        /* 針對 1 個罐子時的特大號樣式 */
+        .jar-card[data-count="1"] {
+             /* 確保它在容器內有空間變大 */
+             max-width: 300px; 
+        }
+
+        /* Existing Jar Card Styles */
+        .jar-card {
+            background-color: rgba(255, 255, 255, 0.1); 
+            border-radius: 15px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: 2px solid rgba(255, 255, 255, 0.15); 
+        }
+        .jar-card.jar-purple {
+            background-color: var(--jar-purple-bg);
+            border-color: var(--jar-purple-border);
+        }
+        .jar-card.jar-blue {
+            background-color: var(--jar-blue-bg);
+            border-color: var(--jar-blue-border);
+        }
+        .child-name {
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            font-weight: bold;
+            color: var(--color-gold);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .jar-visual {
+            width: 100%;
+            height: 150px;
+            background: rgba(255, 255, 255, 0.1); 
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+            margin-bottom: 15px;
+            padding: 5px; 
+        }
+        .star-icon {
+            position: absolute;
+            font-size: 0.9rem; 
+            line-height: 1;
+            color: var(--color-gold);
+            text-shadow: 0 0 3px var(--color-gold); 
+            transition: transform 0.2s, bottom 0.5s, left 0.5s; 
+            user-select: none;
+            pointer-events: none;
+            width: 15px; 
+            height: 15px;
+            display: block;
+            text-align: center;
+        }
+        .button-group {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+            margin-bottom: 8px; 
+        }
+        .star-button, .deduct-button {
+            padding: 10px 12px; 
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+            font-size: clamp(1rem, 3vw, 1.2rem); 
+            color: var(--color-text-white); 
+            flex-grow: 1;
+            box-shadow: 0 4px 0 #311b92;
+            background-color: var(--color-button);
+        }
+        .deduct-button {
+            background-color: var(--color-deduct);
+            box-shadow: 0 4px 0 var(--color-deduct-shadow);
+        }
+        .reset-button {
+            width: 100%;
+            display: none;
+            background-color: var(--color-deduct); 
+            box-shadow: 0 4px 0 var(--color-deduct-shadow);
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            font-size: clamp(1rem, 3vw, 1.5rem); 
+            padding: 12px 18px;
+            color: var(--color-text-white); 
+        }
+        .jar-card.completed {
+            box-shadow: 0 0 20px var(--color-light-glow), 0 0 5px var(--color-light-glow), 0 0 2px var(--color-light-glow);
+            border: 3px solid var(--color-light-glow);
+            animation: pulse-glow 2s infinite alternate;
+        }
+
+        /* Header/Control Container */
+        #main-header {
+            width: 95%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap; 
+        }
+        #header-buttons {
+            display: flex;
+            gap: 10px; 
+            flex-shrink: 0; 
+        }
+
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none; 
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .modal-content {
+            background: linear-gradient(45deg, var(--color-purple), var(--color-dark-blue));
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+            max-width: 95%;
+            max-height: 90%;
+            overflow-y: auto;
+        }
+        
+        /* --- Quick Look Modal Specific Styles (FIXED/ADDED) --- */
+        #quick-look-grid {
+            display: grid;
+            /* 修正：預設彈性寬度，最小 70px */
+            grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); 
+            gap: 15px;
+            margin-top: 20px;
+            padding: 10px;
+            width: 100%;
+        }
+        
+        /* 修正：當螢幕寬度足夠時，強制一行最多 8 欄 */
+        @media (min-width: 1000px) {
+            #quick-look-grid {
+                grid-template-columns: repeat(8, 1fr);
+            }
+        }
+
+        .quick-look-item {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid var(--color-quicklook);
+            min-width: 100px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .quick-look-name {
+            font-weight: bold;
+            color: var(--color-gold);
+            font-size: 1rem;
+            margin-bottom: 5px;
+        }
+
+        .quick-look-count {
+            font-size: 1.5rem;
+            color: var(--color-text-white);
+        }
+        /* ---------------------------------------------------- */
+
+    </style>
+</head>
+<body>
+
+    <div id="config-container">
+        <div id="language-section" style="margin-bottom: 25px; text-align: left;">
+            <label for="lang-select" style="font-weight: bold; color: var(--color-light-glow);">Language / 語言:</label>
+            <select id="lang-select" onchange="changeLanguage(this.value)" style="margin-left: 10px; padding: 5px; border-radius: 5px;">
+                <option value="zh-TW">繁體中文</option>
+                <option value="en-US">English</option>
+            </select>
+        </div>
+        
+        <h1 id="config-title">設定星星罐子挑戰</h1>
+
+        <div id="num-jars-section">
+            <label for="num-jars-input" id="label-jar-count">
+                罐子數量:
+            </label>
+            <input type="number" id="num-jars-input" min="1" max="50" value="5" onchange="generateNameInputs(this.value)">
+            <p id="tip-jar-count" style="font-size: 0.9rem; margin: 5px 0 0; color: #aaa; text-align: center;">(最少 1 個, 最多 50 個)</p>
+        </div>
+        
+        <div id="name-input-section">
+            <h3 id="name-input-title" style="color: var(--color-light-glow); margin-bottom: 10px; text-align: center;">輸入罐子名稱</h3>
+            <div id="name-input-grid">
+                </div>
+        </div>
+
+        <button class="main-button" id="start-button" onclick="startGame()">開始挑戰！</button>
+    </div>
+
+    <div id="game-container">
+        <div id="main-header">
+            <h1 id="game-title">✨ My Star Jar Challenge ✨</h1>
+            <div id="header-buttons">
+                <button id="reset-config-button" class="main-button" style="background-color: var(--color-deduct); box-shadow: 0 4px 0 var(--color-deduct-shadow); padding: 10px 15px;" onclick="resetAllConfig()"></button>
+                <button id="save-button" class="main-button" style="background-color: var(--color-save); box-shadow: 0 4px 0 var(--color-save-shadow); padding: 10px 15px;" onclick="manualSaveConfirmation()"></button>
+                <button id="quick-look-button" class="main-button" style="background-color: var(--color-quicklook); box-shadow: 0 4px 0 #00838f; padding: 10px 15px;" onclick="showQuickLookModal()"></button>
+            </div>
+        </div>
+        <div id="jars-container">
+            </div>
+    </div>
+
+    <div id="congratulations-modal" class="modal">
+        <div class="modal-content">
+            <div id="modal-congrats-title" class="modal-title"></div>
+            <div id="modal-text" class="modal-message"></div>
+            <button id="modal-close-button" onclick="hideCongratsModal()" style="background-color: var(--color-gold);"></button>
+        </div>
+    </div>
+
+    <div id="quick-look-modal" class="modal">
+        <div class="modal-content">
+            <h2 id="modal-quick-look-title" style="color: var(--color-quicklook); margin-bottom: 5px;"></h2>
+            <p id="modal-quick-look-tip" style="margin-top: 0; color: var(--color-text-white);"></p>
+            <div id="quick-look-data-area">
+                </div>
+            <button id="modal-quick-look-close" onclick="hideQuickLookModal()" style="background-color: var(--color-gold);"></button>
+        </div>
+    </div>
+
+
+    <script>
+        // --- Core Configuration Keys ---
+        const STAR_GOAL = 100;
+        const STORAGE_PREFIX = 'starJar_';
+        const CONFIG_KEY = 'starJarConfig';
+        const STAR_SIZE = 15;
+        
+        // --- 🏆 語言翻譯數據 ---
+        const translations = {
+            'zh-TW': {
+                title: '設定星星罐子挑戰',
+                jar_count: '罐子數量:',
+                jar_count_tip: '(最少 1 個, 最多 50 個)',
+                name_input_title: '輸入罐子名稱',
+                start_button: '開始挑戰！',
+                app_title: '✨ 我的星星罐子挑戰 ✨',
+                reset_config: '重設設定',
+                save: '儲存',
+                quick_look: '速覽 ⭐️',
+                reset_jar: '重新開始 ✨',
+                add_star: '+1 ⭐',
+                deduct_star: '-1 ⭐',
+                modal_congrats_title: '🎉 恭喜！',
+                modal_awesome: '太棒了！',
+                modal_quick_look_title: '所有星星數速覽',
+                modal_quick_look_tip: '名字: 星星數',
+                modal_close: '關閉',
+                alert_no_name: '請先設定罐子數量並輸入名稱。',
+                alert_reset_confirm: (name) => `確定要將 ${name} 的星星重設為 0 嗎？`,
+                alert_reset_all: '確定要重設所有配置嗎？這將清空所有星星計數和名稱設定。',
+                congrats_message: (name, goal) => `${name} 成功收集了 ${goal} 顆星星！你太棒了！`
+            },
+            'en-US': {
+                title: 'Setup Star Jar Challenge',
+                jar_count: 'Number of Jars:',
+                jar_count_tip: '(Min 1, Max 50)',
+                name_input_title: 'Enter Jar Names',
+                start_button: 'Start Challenge!',
+                app_title: '✨ My Star Jar Challenge ✨',
+                reset_config: 'Reset Config',
+                save: 'Save',
+                quick_look: 'Quick Look ⭐️',
+                reset_jar: 'Start Over ✨',
+                add_star: '+1 ⭐',
+                deduct_star: '-1 ⭐',
+                modal_congrats_title: '🎉 Congratulations!',
+                modal_awesome: 'Awesome!',
+                modal_quick_look_title: 'Quick Look at All Stars',
+                modal_quick_look_tip: 'Name: Star Count',
+                modal_close: 'Close',
+                alert_no_name: 'Please set the number of jars and enter names first.',
+                alert_reset_confirm: (name) => `Are you sure you want to reset ${name}'s stars to 0?`,
+                alert_reset_all: 'Are you sure you want to reset all configurations? This will clear all star counts and name settings.',
+                congrats_message: (name, goal) => `${name} successfully collected ${goal} stars! You are awesome!`
+            }
+        };
+
+        let currentLang = localStorage.getItem('starJarLang') || 'zh-TW';
+        
+        // --- DOM Element Cache ---
+        const dom = {
+            configContainer: document.getElementById('config-container'),
+            numJarsInput: document.getElementById('num-jars-input'),
+            nameInputGrid: document.getElementById('name-input-grid'),
+            gameContainer: document.getElementById('game-container'),
+            jarsContainer: document.getElementById('jars-container'),
+            congratsModal: document.getElementById('congratulations-modal'),
+            modalText: document.getElementById('modal-text'),
+            quickLookModal: document.getElementById('quick-look-modal'),
+            quickLookDataArea: document.getElementById('quick-look-data-area'),
+            saveButton: document.getElementById('save-button'),
+            // 新增翻譯相關的 DOM 元素
+            langSelect: document.getElementById('lang-select'),
+            configTitle: document.getElementById('config-title'),
+            labelJarCount: document.getElementById('label-jar-count'),
+            tipJarCount: document.getElementById('tip-jar-count'),
+            nameInputTitle: document.getElementById('name-input-title'),
+            startButton: document.getElementById('start-button'),
+            gameTitle: document.getElementById('game-title'),
+            resetConfigButton: document.getElementById('reset-config-button'),
+            quickLookButton: document.getElementById('quick-look-button'),
+            modalCongratsTitle: document.getElementById('modal-congrats-title'),
+            modalCloseButton: document.getElementById('modal-close-button'),
+            modalQuickLookTitle: document.getElementById('modal-quick-look-title'),
+            modalQuickLookTip: document.getElementById('modal-quick-look-tip'),
+            modalQuickLookClose: document.getElementById('modal-quick-look-close')
+        };
+        
+        // 🏆 核心數據結構：儲存罐子的名字和顏色
+        let childrenConfig = [];
+        const jarElementsCache = {};
+        
+        // =========================================================================
+        // --- LANGUAGE LOGIC (語言邏輯) ---
+        // =========================================================================
+        
+        function changeLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem('starJarLang', lang);
+            applyTranslations();
+            // 如果在遊戲中，需要重新渲染罐子以更新按鈕文字
+            if (dom.gameContainer.style.display !== 'none') {
+                 renderAllJars();
+            }
+        }
+
+        function getTranslation(key, ...args) {
+            const translation = translations[currentLang][key];
+            if (typeof translation === 'function') {
+                return translation(...args);
+            }
+            return translation || translations['zh-TW'][key] || key; // Fallback to Chinese or key
+        }
+
+        function applyTranslations() {
+            // Config Page
+            dom.configTitle.textContent = getTranslation('title');
+            dom.labelJarCount.textContent = getTranslation('jar_count');
+            dom.tipJarCount.textContent = getTranslation('jar_count_tip');
+            dom.nameInputTitle.textContent = getTranslation('name_input_title');
+            dom.startButton.textContent = getTranslation('start_button');
+
+            // Game Page Header
+            dom.gameTitle.textContent = getTranslation('app_title');
+            dom.resetConfigButton.textContent = getTranslation('reset_config');
+            dom.saveButton.textContent = getTranslation('save');
+            dom.quickLookButton.textContent = getTranslation('quick_look');
+
+            // Modals
+            dom.modalCongratsTitle.textContent = getTranslation('modal_congrats_title');
+            dom.modalCloseButton.textContent = getTranslation('modal_awesome');
+            dom.modalQuickLookTitle.textContent = getTranslation('modal_quick_look_title');
+            dom.modalQuickLookTip.textContent = getTranslation('modal_quick_look_tip');
+            dom.modalQuickLookClose.textContent = getTranslation('modal_close');
+        }
+
+        // =========================================================================
+        // --- Configuration Logic (設定邏輯) ---
+        // =========================================================================
+
+        /**
+         * 1. 載入配置：從 LocalStorage 載入已儲存的名稱和數量。
+         */
+        function loadConfig() {
+            const storedConfig = localStorage.getItem(CONFIG_KEY);
+            if (storedConfig) {
+                try {
+                    childrenConfig = JSON.parse(storedConfig);
+                } catch (e) {
+                    console.error("Failed to parse config from LocalStorage", e);
+                    childrenConfig = [];
+                }
+            }
+
+            if (childrenConfig && childrenConfig.length > 0) {
+                // 如果有儲存的配置，直接進入遊戲模式
+                dom.numJarsInput.value = childrenConfig.length;
+                startGame(true); 
+            } else {
+                // 如果沒有，顯示配置區塊，並根據預設值生成輸入框
+                dom.configContainer.style.display = 'block';
+                dom.gameContainer.style.display = 'none';
+                generateNameInputs(dom.numJarsInput.value);
+            }
+        }
+
+        /**
+         * 2. 根據數量動態生成名稱輸入框。
+         */
+        function generateNameInputs(num) {
+            const count = Math.min(Math.max(parseInt(num) || 1, 1), 50); // 確保在 1-50 範圍內
+            dom.numJarsInput.value = count;
+            dom.nameInputGrid.innerHTML = '';
+            
+            // 暫存現有的名稱（如果存在）
+            const tempNames = childrenConfig.map(c => c.name);
+
+            for (let i = 0; i < count; i++) {
+                // 使用 LocalStorage 或預設值 '罐子 X'
+                const defaultValue = tempNames[i] || `Jar ${i + 1}`;
+                
+                const item = document.createElement('div');
+                item.className = 'name-input-item';
+                item.innerHTML = `
+                    <label for="name-${i + 1}">${i + 1}.</label>
+                    <input type="text" id="name-${i + 1}" value="${defaultValue}" placeholder="${getTranslation('name_input_title')}" 
+                           oninput="saveNameInput(${i}, this.value)">
+                `;
+                dom.nameInputGrid.appendChild(item);
+            }
+            
+            // 重新初始化 childrenConfig 數組以匹配新的數量
+            const newConfig = [];
+            for(let i = 0; i < count; i++) {
+                // 這裡使用 'id' 作為唯一標識符，名稱可以更改
+                const currentName = tempNames[i] || `Jar ${i + 1}`;
+                // 保持現有的 ID，如果沒有則生成新的 ID
+                const jarId = childrenConfig[i] ? childrenConfig[i].id : `jar${Date.now()}_${i}`;
+                
+                newConfig.push({ 
+                    id: jarId, 
+                    name: currentName, 
+                    color: i % 2 === 0 ? 'jar-purple' : 'jar-blue' // 簡單輪替顏色
+                });
+            }
+            childrenConfig = newConfig;
+            saveConfig(); // 儲存新的結構和名稱
+        }
+        
+        /**
+         * 3. 儲存單個名稱到 childrenConfig 數組並更新 LocalStorage。
+         */
+        function saveNameInput(index, newName) {
+            childrenConfig[index].name = newName.trim() || `Jar ${index + 1}`;
+            saveConfig();
+        }
+
+        /**
+         * 4. 將 childrenConfig 儲存到 LocalStorage。
+         */
+        function saveConfig() {
+            localStorage.setItem(CONFIG_KEY, JSON.stringify(childrenConfig));
+        }
+        
+        /**
+         * 5. 開始遊戲。
+         */
+        function startGame(isAutoLoad = false) {
+            if (!isAutoLoad) {
+                // 如果不是自動載入，則從輸入框中獲取最新的名稱
+                const num = parseInt(dom.numJarsInput.value);
+                
+                // 檢查是否有空名稱並更新 childrenConfig
+                for (let i = 0; i < num; i++) {
+                    const inputElement = document.getElementById(`name-${i + 1}`);
+                    if (inputElement) {
+                        // 使用 getTranslation 來確保 fallback 名稱也是翻譯後的
+                        childrenConfig[i].name = inputElement.value.trim() || `${getTranslation('jar_count')}${i + 1}`;
+                    }
+                }
+                saveConfig(); 
+            }
+            
+            if (childrenConfig.length === 0) {
+                 alert(getTranslation('alert_no_name'));
+                 return;
+            }
+
+            // 隱藏配置、顯示遊戲
+            dom.configContainer.style.display = 'none';
+            dom.gameContainer.style.display = 'flex';
+            
+            // 渲染所有罐子
+            renderAllJars();
+        }
+
+        /**
+         * 6. 重設所有配置 (回到配置畫面)。
+         */
+        function resetAllConfig() {
+             const confirmation = window.confirm(getTranslation('alert_reset_all'));
+             if (confirmation) {
+                 // 清空所有與罐子計數相關的 LocalStorage 項目
+                 for(const config of childrenConfig) {
+                     localStorage.removeItem(STORAGE_PREFIX + config.id);
+                 }
+                 // 清空配置
+                 localStorage.removeItem(CONFIG_KEY);
+                 childrenConfig = [];
+                 
+                 // 重新載入頁面（最簡單的方法）
+                 window.location.reload(); 
+             }
+        }
+
+
+        // =========================================================================
+        // --- Helper Functions: Local Storage and Star Positioning ---
+        // =========================================================================
+
+        function getStars(id) {
+            const stored = localStorage.getItem(STORAGE_PREFIX + id);
+            return parseInt(stored) || 0;
+        }
+
+        function setStars(id, count) {
+            localStorage.setItem(STORAGE_PREFIX + id, count);
+        }
+
+        function generateStarsHTML(count) {
+            let starsHtml = '';
+            for (let i = 0; i < count; i++) {
+                starsHtml += '<span class="star-icon">⭐</span>';
+            }
+            return starsHtml;
+        }
+
+        function positionStarsRandomly(container, count) {
+            requestAnimationFrame(() => {
+                const stars = container.querySelectorAll('.star-icon');
+                const containerWidth = container.clientWidth;
+                const containerHeight = container.clientHeight;
+                
+                if (count === 0 || containerWidth === 0) return;
+
+                const numColumns = Math.floor(containerWidth / STAR_SIZE);
+                const maxFillHeight = containerHeight - 10;
+                // 確保當 STAR_GOAL 較大時，星星不會堆得太高
+                const verticalStepPerStar = (maxFillHeight * numColumns) / STAR_GOAL; 
+                // 每個堆棧列的初始隨機高度
+                const stackHeight = new Array(numColumns).fill(0).map(() => Math.random() * 5); 
+
+                stars.forEach((star, index) => {
+                    // 找到當前最短的堆棧列
+                    let lowestColIndex = 0;
+                    for(let i = 1; i < numColumns; i++) {
+                        if(stackHeight[i] < stackHeight[lowestColIndex]) {
+                            lowestColIndex = i;
+                        }
+                    }
+                    const colIndex = lowestColIndex;
+                    const starBaseHeight = stackHeight[colIndex];
+                    const baseLeft = colIndex * STAR_SIZE;
+                    
+                    // 增加輕微的隨機偏移，使星星看起來更自然
+                    const offsetX = Math.random() * STAR_SIZE * 0.4 - STAR_SIZE * 0.2;
+                    const offsetY = Math.random() * STAR_SIZE * 0.3;
+                    
+                    star.style.left = `${baseLeft + offsetX}px`;
+                    star.style.bottom = `${starBaseHeight + 5 - offsetY}px`;
+                    star.style.zIndex = index + 1;
+                    const rotation = Math.random() * 90 - 45;
+                    star.style.transform = `rotate(${rotation}deg)`;
+
+                    // 更新堆棧列高度
+                    stackHeight[colIndex] += verticalStepPerStar;
+                });
+            });
+        }
+
+
+        // =========================================================================
+        // --- Interface Rendering and Update (遊戲界面渲染與更新) ---
+        // =========================================================================
+
+        /**
+         * 渲染所有罐子。
+         */
+        function renderAllJars() {
+            dom.jarsContainer.innerHTML = '';
+            const numJars = childrenConfig.length;
+            
+            // --- 新增：動態佈局邏輯 (處理 1 到 6 個罐子的特殊置中和佈局) ---
+            if (numJars >= 7) {
+                // 7 個以上：使用默認響應式佈局 (最多 8 欄)
+                dom.jarsContainer.dataset.layout = 'default';
+                dom.jarsContainer.style.removeProperty('--dynamic-columns');
+                dom.jarsContainer.style.removeProperty('--dynamic-max-width');
+                dom.jarsContainer.style.removeProperty('width');
+                dom.jarsContainer.style.removeProperty('margin');
+            } else {
+                // 1 到 6 個罐子的特殊佈局
+                dom.jarsContainer.dataset.layout = 'custom';
+                
+                let columns = 0;
+                let maxWidth = '1200px'; 
+                
+                if (numJars === 1) {
+                    columns = 1;
+                    maxWidth = '300px'; // 讓單個罐子最大化
+                } else if (numJars === 2) {
+                    columns = 2;
+                    maxWidth = '600px'; // 兩個並排放大
+                } else if (numJars === 3) {
+                    columns = 3;
+                    maxWidth = '800px'; // 三個並排放大
+                } else if (numJars === 4) {
+                    // 兩行兩列
+                    columns = 2;
+                    maxWidth = '600px'; 
+                } else if (numJars === 5) {
+                    // 上排三，下排二 (需要 3 欄 Grid，讓第 4 個和第 5 個自動換行)
+                    columns = 3;
+                    maxWidth = '800px'; 
+                } else if (numJars === 6) {
+                    // 兩行三列
+                    columns = 3;
+                    maxWidth = '800px'; 
+                }
+                
+                dom.jarsContainer.style.setProperty('--dynamic-columns', columns);
+                dom.jarsContainer.style.setProperty('--dynamic-max-width', maxWidth);
+            }
+            // --- 動態佈局邏輯結束 ---
+
+            childrenConfig.forEach(config => renderJar(config.id, config.name, config.color, numJars));
+        }
+
+        /**
+         * 創建並渲染單個罐子的 HTML 元素。
+         */
+        function renderJar(id, name, colorClass, numJars) {
+            const currentStars = getStars(id);
+            const isCompleted = currentStars >= STAR_GOAL;
+            const isZero = currentStars === 0;
+
+            const jarCard = document.createElement('div');
+            jarCard.className = `jar-card ${colorClass} ${isCompleted ? 'completed' : ''}`;
+            jarCard.dataset.id = id;
+            jarCard.dataset.count = numJars; // 將總數添加到 data 屬性，以便 CSS 可以調整 N=1 的大小
+            
+            jarCard.innerHTML = `
+                <div class="child-name">${name} (${currentStars})</div> 
+                <div class="jar-visual stars-container">
+                    ${generateStarsHTML(currentStars)}
+                </div>
+                <div class="button-group">
+                    <button class="star-button" data-action="add" onclick="addStar('${id}')" ${isCompleted ? 'disabled' : ''}>
+                        ${getTranslation('add_star')}
+                    </button>
+                    <button class="deduct-button" data-action="deduct" onclick="deductStar('${id}')" ${isCompleted || isZero ? 'disabled' : ''}>
+                        ${getTranslation('deduct_star')}
+                    </button>
+                </div>
+                <button class="reset-button" style="display: ${isCompleted ? 'block' : 'none'};" onclick="resetJar('${id}')">
+                    ${getTranslation('reset_jar')}
+                </button>
+            `;
+            dom.jarsContainer.appendChild(jarCard);
+
+            // 緩存內部元素
+            jarElementsCache[id] = {
+                card: jarCard,
+                childNameElement: jarCard.querySelector('.child-name'),
+                starsContainer: jarCard.querySelector('.stars-container'),
+                starButton: jarCard.querySelector('.star-button'),
+                deductButton: jarCard.querySelector('.deduct-button'),
+                resetButton: jarCard.querySelector('.reset-button'),
+                name: name // 儲存當前名稱
+            };
+
+            positionStarsRandomly(jarElementsCache[id].starsContainer, currentStars);
+        }
+
+        /**
+         * 更新單個罐子的視覺和狀態。
+         */
+        function updateJarDisplay(id, newCount) {
+            const elements = jarElementsCache[id];
+            if (!elements) return;
+
+            const { card, childNameElement, starsContainer, starButton, deductButton, resetButton, name } = elements;
+
+            // 1. Update Name display (Name (Count))
+            childNameElement.textContent = `${name} (${newCount})`;
+            
+            // 2. Update Jar visualization (Star icons)
+            starsContainer.innerHTML = generateStarsHTML(newCount);
+            positionStarsRandomly(starsContainer, newCount);
+
+            const isCompleted = newCount >= STAR_GOAL;
+            const isZero = newCount === 0;
+
+            // 3. Update button state and card style
+            if (isCompleted) {
+                card.classList.add('completed');
+                starButton.disabled = true;
+                deductButton.disabled = true;
+                resetButton.style.display = 'block';
+                resetButton.textContent = getTranslation('reset_jar'); // 確保文字正確
+                
+                if (newCount === STAR_GOAL) {
+                    showCongratsModal(name); // 使用名稱而不是 ID
+                }
+            } else {
+                card.classList.remove('completed');
+                starButton.disabled = false;
+                starButton.textContent = getTranslation('add_star');
+                deductButton.textContent = getTranslation('deduct_star');
+                resetButton.style.display = 'none';
+                deductButton.disabled = isZero; 
+            }
+        }
+
+
+        // =========================================================================
+        // --- Core Interaction Logic (核心互動邏輯) ---
+        // =========================================================================
+
+        function addStar(id) {
+            let currentStars = getStars(id);
+            if (currentStars >= STAR_GOAL) return;
+
+            currentStars += 1;
+            setStars(id, currentStars); 
+            updateJarDisplay(id, currentStars);
+        }
+
+        function deductStar(id) {
+            let currentStars = getStars(id);
+            if (currentStars <= 0) return;
+
+            currentStars -= 1;
+            setStars(id, currentStars); 
+            updateJarDisplay(id, currentStars);
+        }
+
+        function resetJar(id) {
+            const name = jarElementsCache[id] ? jarElementsCache[id].name : id;
+            const confirmation = window.confirm(getTranslation('alert_reset_confirm', name));
+            if (confirmation) {
+                setStars(id, 0); 
+                updateJarDisplay(id, 0);
+            }
+        }
+        
+        function manualSaveConfirmation() {
+            const saveButton = dom.saveButton;
+            const originalText = getTranslation('save');
+            const savedText = getTranslation('save') + '！✅';
+            
+            saveButton.textContent = savedText;
+            saveButton.disabled = true;
+
+            setTimeout(() => {
+                saveButton.textContent = originalText;
+                saveButton.disabled = false;
+            }, 1500);
+
+            console.log("Data persistence confirmed. LocalStorage data is always up-to-date.");
+        }
+
+
+        // =========================================================================
+        // --- Modal Handling ---
+        // =========================================================================
+
+        function showCongratsModal(name) {
+            dom.modalText.textContent = getTranslation('congrats_message', name, STAR_GOAL);
+            dom.congratsModal.style.display = 'flex';
+        }
+
+        function hideCongratsModal() {
+            dom.congratsModal.style.display = 'none';
+        }
+        
+        function showQuickLookModal() {
+            let gridHTML = '<div id="quick-look-grid">';
+            
+            // 根據 childrenConfig 生成速覽數據
+            childrenConfig.forEach(config => {
+                const count = getStars(config.id);
+                gridHTML += `
+                    <div class="quick-look-item">
+                        <div class="quick-look-name">${config.name}</div>
+                        <div class="quick-look-count">${count}</div>
+                    </div>
+                `;
+            });
+            
+            gridHTML += '</div>';
+
+            dom.quickLookDataArea.innerHTML = gridHTML;
+            dom.quickLookModal.style.display = 'flex';
+        }
+
+        function hideQuickLookModal() {
+            dom.quickLookModal.style.display = 'none';
+        }
+
+
+        // =========================================================================
+        // --- Application Initialization ---
+        // =========================================================================
+        function initApp() {
+            // 1. 設置下拉式選單的初始值
+            dom.langSelect.value = currentLang;
+
+            // 2. 應用初始語言翻譯
+            applyTranslations();
+            
+            // 3. 將所有由 HTML onclick 屬性調用的函數掛載到 window 全域對象
+            window.addStar = addStar;
+            window.deductStar = deductStar;
+            window.resetJar = resetJar;
+            window.manualSaveConfirmation = manualSaveConfirmation;
+            window.showQuickLookModal = showQuickLookModal;
+            window.hideCongratsModal = hideCongratsModal;
+            window.hideQuickLookModal = hideQuickLookModal;
+            window.startGame = startGame;
+            window.generateNameInputs = generateNameInputs;
+            window.saveNameInput = saveNameInput;
+            window.resetAllConfig = resetAllConfig;
+            window.changeLanguage = changeLanguage; // 新增語言切換函數
+
+            // 啟動時先嘗試載入配置
+            loadConfig();
+        }
+
+        // 應用程式啟動
+        window.onload = initApp;
+
+    </script>
+</body>
+</html>
